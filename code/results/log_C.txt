@@ -1,0 +1,13 @@
+[nations] Neo4j vs sparse ground truth: 30 match, 0 mismatch, 0 timeout
+[umls] Neo4j vs sparse ground truth: 30 match, 0 mismatch, 0 timeout
+[wn18rr] Neo4j vs sparse ground truth: 30 match, 0 mismatch, 0 timeout
+[codex_m] Neo4j vs sparse ground truth: 30 match, 0 mismatch, 0 timeout
+[fb15k-237] Neo4j vs sparse ground truth: 30 match, 0 mismatch, 0 timeout
+[nell995] Neo4j vs sparse ground truth: 30 match, 0 mismatch, 0 timeout
+[yago3-10] Neo4j vs sparse ground truth: 30 match, 0 mismatch, 0 timeout
+[yago3-10] 25/143 rules, 9s
+[yago3-10] 50/143 rules, 18s
+[yago3-10] 75/143 rules, 31s
+[yago3-10] 100/143 rules, 44s
+[yago3-10] 125/143 rules, 56s
+[yago3-10] done in 65s

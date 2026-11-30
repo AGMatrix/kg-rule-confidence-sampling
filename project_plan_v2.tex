@@ -1,0 +1,60 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in,top=0.7in]{geometry}
+\usepackage{booktabs,tabularx,array,enumitem}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+
+\title{CSCI 723 Advanced Topics: Project Plan\\[2pt]
+\large Estimating Horn Rule Confidence by Statistical Sampling}
+\author{Akanksha Garg, Vedant Tolia, Samuel Whitney}
+\date{November 23}
+
+\begin{document}
+\vspace*{-2.5em}
+{\let\newpage\relax\maketitle}
+\vspace{-1.5em}
+
+\section*{Topic}
+We take the suggested topic \emph{Estimate Horn rule confidence based on statistical sampling}
+(Meilicke et al., \emph{Anytime bottom-up rule learning for large-scale knowledge graph completion},
+VLDB Journal, 2024, Section 3.4).
+We will implement the paper's random-walk confidence sampler and compare its estimates with exact confidence
+(CWA, PCA-S and PCA-O, as defined in the class \emph{Fact checking} notes).
+We will also compare it with the class's Hoeffding sample size and Horvitz--Thompson estimator
+(\emph{Estimations} notes), and evaluate the resulting rules for link prediction with the class protocol
+(\emph{Fact checking evaluation} notes).
+All experiments use only the course knowledge graphs (\texttt{KG} exports and \texttt{KG\_Ranks\_Export}), loaded into Neo4j.
+
+\section*{Milestones and responsibilities}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}p{1.3cm}LLL@{}}
+\toprule
+ & Akanksha Garg\newline\emph{data and exact baseline} & Vedant Tolia\newline\emph{sampler} & Samuel Whitney\newline\emph{stopping and evaluation} \\
+\midrule
+\textbf{M1}\newline Nov 30 &
+Load the seven course graphs (Python and Neo4j). Mine rules in two separate steps: sample cyclic paths, then generalise them into rules. Exact confidence, checked by hand on 10 rules. &
+Study Section 3.4 and write pseudocode. Run the paper's random-walk sampler on nations, logging each walk's path. &
+Define the metrics and experiment configuration. Write pseudocode for the stopping rules. \\
+\addlinespace
+\textbf{M2}\newline Dec 2 &
+Ground-truth confidence tables for all graphs. Cross-check exact confidence in Cypher. &
+Selection probabilities for the Horvitz--Thompson estimator (the query cost, as in ComputeProbability), checked against observed walk frequencies. The paper's stopping heuristics. &
+Hoeffding and interval-based stopping. First error and coverage results and plots. \\
+\addlinespace
+\textbf{M3}\newline Dec 4 &
+Link-prediction scorer (MRR, Hits@$k$, AMR) on the test split. &
+Runs on the larger graphs and over several seeds. &
+Link-prediction comparison with the course TransE ranks. Final tables and figures. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Deliverables}
+\begin{itemize}
+  \item \textbf{Dec 6, 9pm:} ZIP with the technical report and source code. Each member writes the report sections for their own part.
+  \item \textbf{Dec 7, 9pm:} presentation PDF with presenter notes (15--20 minutes, about 6 minutes per member).
+\end{itemize}
+
+\end{document}

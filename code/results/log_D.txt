@@ -1,0 +1,36 @@
+[nations] 1035 prediction rules (1s)
+[nations] confidences ready (90s)
+[nations] exact       MRR 0.824 MR 1.8 AMR 0.837 H@10 0.993 attempts 0
+[nations] naive_heur  MRR 0.824 MR 1.8 AMR 0.837 H@10 0.993 attempts 933800
+[nations] hoeffding   MRR 0.824 MR 1.8 AMR 0.837 H@10 0.993 attempts 20700000
+[nations] ht_heur     MRR 0.823 MR 1.8 AMR 0.836 H@10 0.993 attempts 933800
+[nations] snis_cs     MRR 0.826 MR 1.8 AMR 0.835 H@10 0.993 attempts 2483650
+[nations] snis_rank   MRR 0.827 MR 1.8 AMR 0.840 H@10 0.990 attempts 3804700
+[nations] TransE      MRR 0.188 MR 7.7 AMR 0.097
+[umls] 869 prediction rules (37s)
+[umls] confidences ready (165s)
+[umls] exact       MRR 0.848 MR 4.0 AMR 0.955 H@10 0.949 attempts 0
+[umls] naive_heur  MRR 0.846 MR 4.1 AMR 0.954 H@10 0.946 attempts 4945950
+[umls] hoeffding   MRR 0.848 MR 4.0 AMR 0.955 H@10 0.949 attempts 16876500
+[umls] ht_heur     MRR 0.848 MR 4.0 AMR 0.954 H@10 0.948 attempts 4945950
+[umls] snis_cs     MRR 0.844 MR 4.1 AMR 0.953 H@10 0.946 attempts 7725700
+[umls] snis_rank   MRR 0.849 MR 4.0 AMR 0.954 H@10 0.946 attempts 11996950
+[umls] TransE      MRR 0.148 MR 18.1 AMR 0.187
+[wn18rr] 194 prediction rules (3s)
+[wn18rr] confidences ready (53s)
+[wn18rr] exact       MRR 0.448 MR 7865.5 AMR 0.616 H@10 0.517 attempts 0
+[wn18rr] naive_heur  MRR 0.446 MR 7873.7 AMR 0.615 H@10 0.511 attempts 2053400
+[wn18rr] hoeffding   MRR 0.447 MR 7863.5 AMR 0.616 H@10 0.512 attempts 2786400
+[wn18rr] ht_heur     MRR 0.446 MR 7873.7 AMR 0.615 H@10 0.516 attempts 2053400
+[wn18rr] snis_cs     MRR 0.446 MR 7862.5 AMR 0.616 H@10 0.515 attempts 3093950
+[wn18rr] snis_rank   MRR 0.447 MR 7867.9 AMR 0.616 H@10 0.514 attempts 5857450
+[wn18rr] TransE      MRR 0.014 MR 7237.8 AMR 0.160
+[codex_m] 857 prediction rules (76s)
+[codex_m] confidences ready (4514s)
+[codex_m] exact       MRR 0.207 MR 1063.9 AMR 0.869 H@10 0.330 attempts 0
+[codex_m] naive_heur  MRR 0.196 MR 1382.6 AMR 0.827 H@10 0.330 attempts 6066900
+[codex_m] hoeffding   MRR 0.197 MR 1369.2 AMR 0.829 H@10 0.329 attempts 11982650
+[codex_m] ht_heur     MRR 0.208 MR 1087.9 AMR 0.867 H@10 0.328 attempts 6066900
+[codex_m] snis_cs     MRR 0.210 MR 1091.1 AMR 0.866 H@10 0.335 attempts 13272550
+[codex_m] snis_rank   MRR 0.206 MR 1103.7 AMR 0.864 H@10 0.328 attempts 24071150
+[codex_m] TransE      MRR 0.051 MR 1236.7 AMR 0.457

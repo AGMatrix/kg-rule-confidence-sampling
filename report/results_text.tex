@@ -1,0 +1,80 @@
+\subsection{Exact ground truth and the Neo4j cross-check}
+\label{sec:neo4j}
+Exact confidence by sparse joins agrees with brute-force enumeration on all 1{,}200 sampled rules we checked on Nations and UMLS (rule lengths 1--3).
+It also agrees with Cypher in Neo4j on all 210 rules we sampled (30 per graph) for all four counts: support, body, and both PCA denominators (Table~\ref{tab:neo4j}).
+The same join takes a median of 3--63\,ms in Cypher against 0.2--3\,ms with sparse matrices, and up to 9.5\,s in Cypher for hub-heavy rules on CoDEx-M and YAGO3-10.
+\begin{table}[H]\centering\small
+\input{../code/results/summary_neo4j.tex}
+\caption{Exact confidence in Cypher (Neo4j) vs.\ sparse-matrix joins; median server-side time per rule.}
+\label{tab:neo4j}
+\end{table}
+
+\subsection{RQ1: the paper's estimate is biased; the corrected estimators are not (C1)}
+Figure~\ref{fig:rmse} plots the error against the exact CWA confidence as sampling continues, using the paper's sampler (uniform start entity).
+\begin{itemize}
+  \item \textbf{Small graphs.} On Nations and UMLS the three estimators behave alike. Bodies are small (often fewer than 1{,}000 pairs), so the sampler soon sees every pair and the naive estimate becomes exact.
+  \item \textbf{Larger graphs.} On the five larger graphs the naive error stops falling. After 10{,}000 walks its bias is still $+0.001$ to $+0.024$ (it overestimates), and its RMSE is 0.027--0.062.
+  \item \textbf{Corrected estimators.} The Horvitz--Thompson estimator has a bias within $\pm0.0003$ and an RMSE of 0.003--0.014 at the same budget, 3--15$\times$ smaller.
+  \item \textbf{HT vs.\ IW.} The importance-weighted (IW) estimator is unbiased too, but slightly noisier. It does not benefit from counting distinct pairs.
+\end{itemize}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_rmse_entity_cwa.png}
+\caption{RMSE against exact CWA confidence vs.\ number of successful walks (paper sampler, all study rules and seeds).}
+\label{fig:rmse}
+\end{figure}
+
+\subsection{RQ2: only the anytime-valid sequence keeps its promise (C2)}
+Figure~\ref{fig:coverage} and Table~\ref{tab:stops} report coverage and error at the moment each rule stops ($\varepsilon=\alpha=0.05$).
+\begin{itemize}
+  \item \textbf{Our sequence.} It contains the exact confidence in 98.4--100\% of runs on every graph, for CWA and both PCA confidences.
+  \item \textbf{Wilson.} The interval checked after every batch covers only 70--79\% of runs on the five larger graphs.
+  \item \textbf{Raw walks.} The same betting sequence run on raw walk outcomes covers only 35--67\%. It is valid for the walk-weighted mean, which is a different quantity from the confidence. This shows that the shortfall is bias, not the interval method.
+  \item \textbf{Class Hoeffding $n$.} Its sample size ($n=738$) promises an error below $0.05$ with probability $0.95$. With the paper's estimator, the error exceeded $0.05$ in 13--21\% of runs on the larger graphs, because walks are not uniform draws.
+  \item \textbf{Hoeffding on small bodies.} When a body has fewer than 738 pairs, the Hoeffding stop never fires. This happened in 100\% of runs on Nations and 86\% on UMLS. The finite-population form of the bound in~\cite{est} is needed there.
+  \item \textbf{HT at the same stops.} Read at the heuristic stop, the HT estimator's error exceeds $0.05$ in only 0.4--3\% of runs.
+\end{itemize}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_coverage.png}
+\caption{Coverage of exact CWA confidence when sampling stops. Dashed line: the promised 95\%.}
+\label{fig:coverage}
+\end{figure}
+\begin{table}[H]\centering\small
+\input{../code/results/summary_stops.tex}
+\caption{CWA confidence at stopping: mean attempts, mean absolute error of each estimator, and coverage. Heuristic, Hoeffding and Wilson use the paper's entity-start walk; CS uses the edge-start walk.}
+\label{tab:stops}
+\end{table}
+
+\paragraph{Cost.}
+With the edge-start walk the sequence stops after 2{,}000--9{,}500 attempts on average (Figure~\ref{fig:cost}), similar to the paper's heuristic.
+Starting at an edge cuts the attempts needed by 30--62\% compared with an entity start on the five larger graphs (e.g.\ YAGO3-10: 7{,}157 $\to$ 2{,}698).
+On 5--29\% of runs the sequence uses the full budget of 20{,}000 attempts without reaching the target width. These are rules whose degree-based weight bound is loose.
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{fig_cost.png}
+\caption{Mean attempts until each stopping rule fires (CWA). The budget is 20{,}000 attempts.}
+\label{fig:cost}
+\end{figure}
+
+\subsection{RQ3 and RQ4: link prediction}
+Table~\ref{tab:lp} follows the course protocol~\cite{fce}.
+\begin{itemize}
+  \item \textbf{Sampled vs.\ exact.} On Nations, UMLS and WN18RR every sampled confidence reproduces the exact-confidence MRR to within 0.004. On CoDEx-M, the graph with the largest bias (Figure~\ref{fig:rmse}), the paper's naive estimate degrades link prediction: MRR 0.196 vs.\ 0.207, mean rank 1{,}383 vs.\ 1{,}064, AMR 0.827 vs.\ 0.869. The Horvitz--Thompson and IW confidences recover the exact quality (MRR 0.208 and 0.210, AMR 0.867 and 0.866).
+  \item \textbf{Ranking-aware stopping (C3).} It did not save samples. It used 1.5--1.9$\times$ the attempts of per-rule CS stopping, because the intervals of a relation's top-20 rules rarely separate before they are narrow anyway.
+  \item \textbf{Rules vs.\ TransE.} The rule-based predictions far exceed the course TransE ranks: AMR 0.62--0.95 vs.\ 0.10--0.46, MRR 0.21--0.85 vs.\ 0.01--0.19.
+\end{itemize}
+\begin{table}[H]\centering\small
+\input{../code/results/summary_linkpred.tex}
+\caption{Link prediction on the test split (filtered, realistic ranks; up to 2{,}000 test triples). ``Attempts'' is the total sampling cost over all prediction rules.}
+\label{tab:lp}
+\end{table}
+
+\subsection{C4: the closed-world gap}
+Table~\ref{tab:cwa} compares confidence on the training split with confidence on all splits.
+\begin{itemize}
+  \item \textbf{Small, dense graphs.} On Nations and UMLS the training confidence is too low for 90--94\% of rules, by 0.07 (CWA) to 0.10 (PCA-S) on average.
+  \item \textbf{Larger graphs.} The gap shrinks to 0.001--0.02 because the held-out splits are tiny relative to the training split. On FB15k-237 PCA confidence even drops slightly, because new test edges also enlarge the PCA denominator.
+\end{itemize}
+\begin{table}[H]\centering\small
+\input{../code/results/summary_cwa.tex}
+\caption{Mean confidence of the study rules on train vs.\ all splits; ``Share under'' is the fraction of rules whose train confidence is lower.}
+\label{tab:cwa}
+\end{table}

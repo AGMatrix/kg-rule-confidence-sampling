@@ -1,0 +1,190 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,enumitem,float}
+\usepackage[hidelinks]{hyperref}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcommand{\conf}{\mathrm{conf}}
+\graphicspath{{../code/results/}}
+
+\title{Anytime-Valid, Bias-Corrected Sampling of Horn Rule Confidence\\[2pt]
+\large CSCI 723 Advanced Topics --- Technical Report}
+\author{Akanksha Garg, Vedant Tolia, Samuel Whitney}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Rule learners for knowledge-graph completion, such as AnyBURL, estimate the confidence of a Horn rule from a sample of body groundings produced by random walks, instead of evaluating the full body join.
+We show that these walks do not draw groundings uniformly and that the usual stopping rules give no accuracy guarantee.
+We derive the exact probability with which a walk produces each grounding and use it in a Horvitz--Thompson estimator and an importance-weighted estimator, following the estimation notes of the course~\cite{est}.
+On top of these we build an anytime-valid confidence sequence that stays correct whenever sampling stops, and we compare it with the class's Hoeffding sample size, the paper's heuristic stops and a Wilson interval.
+All estimators cover closed-world confidence and both partial-completeness (PCA) confidences~\cite{fc}.
+We evaluate on the seven course knowledge graphs only. The exact ground truth comes from sparse-matrix joins and is cross-checked with Cypher in Neo4j, and the link-prediction results follow the course protocol~\cite{fce,revisiting}.
+\end{abstract}
+
+%=====================================================================
+\section{Introduction}
+A Horn rule such as $\textit{nationality}(X,Y) \Leftarrow \textit{bornIn}(X,A), \textit{locatedIn}(A,Y)$ predicts missing edges of a knowledge graph (KG).
+Rule learners rank rules by \emph{confidence}: the share of body groundings for which the head also holds~\cite{fc,amie}.
+Computing confidence exactly means evaluating the rule body as a subgraph-matching query~\cite{sm}. With hub entities and longer rules the result grows quickly.
+AnyBURL~\cite{meilicke2019,meilicke2024} therefore approximates confidence from sampled groundings, and the course notes propose Hoeffding-sized samples and a Horvitz--Thompson estimator for the same purpose~\cite{est}.
+
+This project studies those estimators on the topic ``Estimate Horn rule confidence based on statistical sampling'' from the course list. Our contributions:
+\begin{enumerate}
+  \item \textbf{C1 (bias correction).} We derive the probability $\pi(x,y)$ that one walk attempt ends in body pair $(x,y)$, show that it is far from uniform, and use it in a Horvitz--Thompson (HT) and an importance-weighted (IW) estimator. This is the class's ComputeProbability idea~\cite{est} at the level of pairs.
+  \item \textbf{C2 (anytime-valid stopping).} A betting confidence sequence~\cite{waudbysmith2024} that keeps its coverage under optional stopping, compared with the class's Hoeffding $n$~\cite{est}, a Wilson interval and the paper's heuristics. An edge-start walk tightens it.
+  \item \textbf{C3 (ranking-aware stopping).} Rules of the same head relation compete in max aggregation, so a rule can stop once its interval is separated from its competitors.
+  \item \textbf{C4 (closed-world gap).} How much confidence on the training split underestimates confidence on all splits, for CWA and PCA confidence~\cite{fc}.
+\end{enumerate}
+
+\paragraph{Connection to the course.}
+\begin{itemize}
+  \item \textbf{Subgraph matching:} a rule body is a subgraph-matching query. Object identity is the injectivity condition $v \notin \mathrm{ran}\,\phi$ of \textsc{IsomorphismSearch}~\cite{sm}.
+  \item \textbf{Rule quality:} confidence, support and the CWA/PCA definitions come from the fact-checking notes~\cite{fc}.
+  \item \textbf{Estimation:} the Hoeffding sample size and the Horvitz--Thompson estimator come from the estimation notes~\cite{est}.
+  \item \textbf{Evaluation:} the link-prediction evaluation uses realistic ranks, the filtered setting, MR, MRR, H@$k$ and the adjusted mean rank~\cite{fce,revisiting}.
+  \item \textbf{Baseline:} the embedding baseline is the course TransE model~\cite{transe}.
+  \item \textbf{Neo4j:} all graphs are loaded into Neo4j, the system used throughout the course, and exact confidences are recomputed in Cypher.
+\end{itemize}
+
+%=====================================================================
+\section{Background}
+\subsection{Rules, groundings and confidence}
+A KG is a set of triples $p(s,o)$. We consider \emph{cyclic path rules} with $n \in \{1,2,3\}$ body atoms,
+\[
+h(X,Y) \Leftarrow b_1(X,A_1), b_2(A_1,A_2), \dots, b_n(A_{n-1},Y),
+\]
+where an atom may also be read in reverse, $b_i(A_i,A_{i-1})$.
+The class restricts rules to three atoms including the head, i.e.\ $n \le 2$~\cite{fc}. We include $n=3$, which AnyBURL also mines~\cite{meilicke2024}.
+Distinct variables bind distinct entities (object identity, as in AnyBURL and the class's injective \textsc{IsomorphismSearch}~\cite{sm}).
+With $B(r)$ the distinct pairs $(x,y)$ that satisfy the body, the three confidences of~\cite{fc} are
+\begin{gather*}
+\conf_{CWA} = \frac{|\mathrm{Sup}(r)|}{|B(r)|},\qquad
+\conf_{S} = \frac{|\mathrm{Sup}(r)|}{|\{(x,y)\in B(r): h(x,\_)\in G\}|},\\
+\conf_{O} = \frac{|\mathrm{Sup}(r)|}{|\{(x,y)\in B(r): h(\_,y)\in G\}|}.
+\end{gather*}
+
+\subsection{Sampling-based confidence}
+AnyBURL~\cite{meilicke2024} draws a start entity uniformly from the set $S$ of entities that have an edge matching the first atom. It then follows each body atom to a uniformly random neighbour, discards attempts that dead-end or revisit an entity, and reports the share of distinct sampled pairs whose head holds.
+The class notes~\cite{est} give the fixed sample size $n \ge \ln(2/\alpha)/(2\varepsilon^2)$ from Hoeffding's inequality, which is 738 for $\varepsilon=\alpha=0.05$. They also suggest a Horvitz--Thompson estimator with selection probabilities computed from conditional candidate counts.
+
+%=====================================================================
+\section{Method}
+\subsection{Exact confidence (ground truth)}
+Let $A_i$ be the 0/1 adjacency matrix of atom $i$, transposed for a reversed atom.
+For $n=2$, the number of paths $X \to A_1 \to Y$ is $(A_1A_2)_{xy}$. Object identity removes paths with $A_1{=}X$ or $A_1{=}Y$:
+\[
+C = A_1A_2 - \mathrm{diag}(A_1)A_2 - A_1\mathrm{diag}(A_2) + \mathrm{diag}(A_1)\mathrm{diag}(A_2),
+\]
+and $B(r) = \{(x,y): C_{xy} > 0, x \ne y\}$.
+For $n=3$, zeroing the diagonals of $A_1,A_2,A_3$ enforces $X{\ne}A_1$, $A_1{\ne}A_2$ and $A_2{\ne}Y$. Inclusion--exclusion removes the two remaining equalities:
+\[
+C = A_1A_2A_3 - \mathrm{diag}(A_1A_2)\,A_3 - A_1\,\mathrm{diag}(A_2A_3) + A_1 \circ A_2^{\top} \circ A_3 .
+\]
+We checked these formulas against brute-force enumeration of all groundings on 1{,}200 random rules on the two small graphs, and independently against Cypher queries in Neo4j (Section~\ref{sec:neo4j}).
+
+\subsection{Walk probabilities and estimators (C1)}
+Let $P_i = D_i^{-1}A_i$ be the row-normalised matrix of atom $i$. One attempt ends in $(x,y)$ with probability
+\[
+\pi(x,y) = \frac{1}{|S|}\sum_{\text{OI paths } x \to y}\ \prod_{i} \frac{1}{\deg_i(a_{i-1})},
+\]
+which we obtain by applying the same object-identity formulas to the $P_i$. Each factor is the class's conditional probability $1/|\textsc{Refine}(\cdot)|$~\cite{est}; summing over all paths that reach the same pair turns a per-solution probability into a per-pair one.
+Unlike the class's greedy \textsc{ComputeProbability}, which needs one query-cost computation per sampled solution, the walk fixes the atom order, so $\pi$ for every pair comes from a few sparse matrix products computed once per rule.
+We checked $\pi$ empirically (\texttt{check\_pi.py}): for 30 random rules per graph and both walk starts, we ran 200{,}000 walks each. On Nations, UMLS and WN18RR, $\sum_{x,y}\pi(x,y)$ matches the measured success rate to within 0.003. The total-variation distance between $\pi$ and the observed pair frequencies equals that of a sample drawn from $\pi$ itself (median ratio 0.95--1.00). No walk ever ended in a pair with $\pi = 0$.
+Let $N$ be the number of attempts, $U$ the distinct sampled pairs, $h_{xy}$ the head indicator and $m_{xy}$ the indicator that the pair belongs to the confidence's denominator ($1$ for CWA; $h(x,\_)\in G$ for PCA-S; $h(\_,y)\in G$ for PCA-O).
+\begin{itemize}
+  \item \textbf{Naive} (paper): $\hat c = \sum_{U} m h / \sum_{U} m$.
+  \item \textbf{Horvitz--Thompson / H\'ajek}~\cite{horvitz1952,hajek1971}: each pair enters $U$ with probability $p_{xy} = 1-(1-\pi(x,y))^N$, so $\hat c_{HT} = \sum_{U} m h/p \big/ \sum_{U} m/p$. Because $p_{xy}\to 1$ as coverage grows, it keeps the finite-population advantage of counting distinct pairs.
+  \item \textbf{Importance-weighted (IW)}: over all successful walks $j$ with $w_j = 1/(|S|\pi_j)$, $\hat c_{IW} = \sum_j w_j m_j h_j / \sum_j w_j m_j$.
+\end{itemize}
+\textbf{Edge start.} Starting each walk at a uniformly random edge of the first atom makes the first step uniform. The weight bound then shrinks from $\prod_i \max\deg_i$ to $(|E_1|/|S|)\prod_{i\ge 2}\max\deg_i$.
+
+\subsection{Stopping rules and the anytime-valid sequence (C2)}
+We compare four stopping rules on the same walks:
+\begin{itemize}
+  \item \textbf{Heuristic} (paper-style): 20{,}000 attempts, 1{,}000 distinct pairs, or a streak of 500 duplicate pairs.
+  \item \textbf{Hoeffding} (class~\cite{est}): stop at $n = 738$ distinct pairs.
+  \item \textbf{Wilson}: stop when the Wilson half-width~\cite{wilson1927}, recomputed after every batch, falls below $\varepsilon$.
+  \item \textbf{Confidence sequence (CS, ours)}: scale the weights by their bound $W$ into $[0,1]$, $\tilde w_j = w_j/W$; then the target $\theta$ is the root of $\mathbb{E}[\tilde w m (h-\theta)] = 0$. For each $\theta$ on a grid we run the hedged-capital test martingale of Waudby-Smith and Ramdas~\cite{waudbysmith2024},
+  \[
+  K_t(\theta) = \tfrac12\prod_{j\le t}\big(1+\lambda_j^{+}\tilde w_j m_j(h_j-\theta)\big) + \tfrac12\prod_{j\le t}\big(1-\lambda_j^{-}\tilde w_j m_j(h_j-\theta)\big),
+  \]
+  with predictable bets. By Ville's inequality~\cite{ville1939,howard2021}, $\{\theta : K_s(\theta) < 1/\alpha\ \forall s\le t\}$ contains the true confidence at all $t$ simultaneously with probability $\ge 1-\alpha$. Stopping when its width is below $2\varepsilon$ is therefore valid.
+\end{itemize}
+The Hoeffding and Wilson guarantees assume uniform draws. They hold for neither the walk distribution nor optional stopping.
+As a control, we run the same sequence on raw walk outcomes ($\tilde w \equiv 1$), which targets the walk-weighted mean instead of the confidence.
+
+\subsection{Ranking-aware stopping (C3) and link prediction}
+Following the course protocol~\cite{fce}:
+\begin{itemize}
+  \item A tail query $p(s,?o)$ is scored with $\conf_S$ and a head query $p(?s,o)$ with $\conf_O$.
+  \item Candidates are ranked by their sorted confidence lists, compared lexicographically (max aggregation~\cite{meilicke2019}).
+  \item Ranks are filtered against train, validation and test. Ties use realistic ranks $(2r_> + r_=)/2$.
+  \item We report MR, MRR, H@$k$ and the adjusted mean rank $\mathrm{AMR} = \frac{1}{|R|}\sum_r \frac{(t+1)/2-(r-1)}{\max\{(t+1)/2,\,r-1\}}$, where $t$ is the number of negatives~\cite{fce,revisiting}.
+\end{itemize}
+The C3 variant samples all rules of a head relation in rounds and retires a rule when its interval is narrower than $2\varepsilon$ or disjoint from every competitor's interval.
+
+\subsection{Closed-world gap (C4)}
+Training-split confidence treats unseen head facts as false. We recompute exact confidence on the union of all splits and report the difference for CWA and PCA confidence.
+
+%=====================================================================
+\section{Experimental setup}
+\paragraph{Data (course datasets only).} The seven KGs of the course export \texttt{KG\_Export}: Nations and UMLS~\cite{kok2007}, WN18RR~\cite{dettmers2018}, FB15k-237~\cite{toutanova2015}, CoDEx-M~\cite{codex}, NELL-995~\cite{xiong2017} and YAGO3-10~\cite{mahdisoltani2015,dettmers2018}. Each edge carries its split. \texttt{KG\_Ranks\_Export} gives the course TransE model's ranks and totals for test edges. No other data is used.
+
+\paragraph{Neo4j.}
+\begin{itemize}
+  \item The seven graphs (271{,}357 nodes, 1{,}861{,}098 relationships) are bulk-imported into a dedicated Neo4j 2026.10 Community instance, one label per graph, relationship type = relation name, and property \texttt{split}.
+  \item Each rule becomes one Cypher query: a path pattern over \texttt{split = 0} edges, pairwise node inequalities for object identity, \texttt{WITH DISTINCT x, y}, and \texttt{EXISTS} subqueries for the head and the two PCA conditions.
+\end{itemize}
+
+\paragraph{Rules and runs.}
+\begin{itemize}
+  \item Rules are mined bottom-up from training edges in two decoupled steps. First, we \emph{sample cyclic paths}: for up to 300 training facts $r(x,y)$ per relation, a randomised depth-first search collects up to 50 object-identity paths $x \leadsto y$ of each length that avoid the edge $r(x,y)$ itself. Second, we \emph{generalise each cycle into a rule} by replacing entities with variables, and keep rules produced by at least two head facts.
+  \item For each graph, up to 300 study rules are stratified by length (1--3) and confidence (four bins), with body size $\ge 50$ and support $\ge 2$. Rules whose exact join exceeds $2\cdot10^7$ paths are skipped.
+  \item Each rule is sampled for 20{,}000 attempts with five seeds (Nations, UMLS) or three seeds (others), in both walk modes. We use $\varepsilon = \alpha = 0.05$.
+  \item Link prediction uses the 20 most frequently mined rules per relation, and up to 2{,}000 test triples.
+\end{itemize}
+
+%=====================================================================
+\section{Results}
+\input{results_text.tex}
+
+%=====================================================================
+\section{What worked well and what did not}
+\input{assessment.tex}
+
+%=====================================================================
+\section{Limitations and next steps}
+\begin{itemize}
+  \item The heuristic-stop defaults follow our reading of~\cite{meilicke2024}; the 2024 paper's exact values should be checked.
+  \item The ground truth needs the exact join, so rules above $2\cdot 10^{7}$ paths are excluded. These are the rules where sampling matters most.
+  \item The weight bound uses maximum degrees and is conservative on graphs with hubs, which widens the sequence. A degree-aware bound is the main open improvement.
+  \item Only cyclic rules are studied. Rules with two atoms on the same variable pair and acyclic rules with constants~\cite{fc,meilicke2024} are future work.
+  \item For publication, the next steps are proofs of unbiasedness (HT) and coverage (CS), a tighter bound, and an evaluation on rules too large for an exact join.
+\end{itemize}
+
+\begin{thebibliography}{99}\small
+\bibitem{fc} C.~R. Rivero. Fact checking. CSCI 723 course notes, RIT.
+\bibitem{fce} C.~R. Rivero. Fact checking evaluation. CSCI 723 course notes, RIT.
+\bibitem{est} C.~R. Rivero. Estimations. CSCI 723 course notes, RIT.
+\bibitem{sm} C.~R. Rivero. Subgraph matching. CSCI 723 course notes, RIT.
+\bibitem{revisiting} S.~Tiwari, I.~Bansal, C.~R. Rivero. Revisiting the evaluation protocol of knowledge graph completion methods for link prediction. \emph{WWW}, 2021.
+\bibitem{amie} L.~Gal\'arraga, C.~Teflioudi, K.~Hose, F.~M. Suchanek. Fast rule mining in ontological knowledge bases with AMIE+. \emph{The VLDB Journal}, 24(6):707--730, 2015.
+\bibitem{transe} A.~Bordes, N.~Usunier, A.~Garc\'ia-Dur\'an, J.~Weston, O.~Yakhnenko. Translating embeddings for modeling multi-relational data. \emph{NIPS}, 2013.
+\bibitem{meilicke2019} C.~Meilicke, M.~W. Chekol, D.~Ruffinelli, H.~Stuckenschmidt. Anytime bottom-up rule learning for knowledge graph completion. \emph{IJCAI}, 2019.
+\bibitem{meilicke2024} C.~Meilicke, M.~W. Chekol, P.~Betz, M.~Fink, H.~Stuckenschmidt. Anytime bottom-up rule learning for large-scale knowledge graph completion. \emph{The VLDB Journal}, 2024. doi:10.1007/s00778-023-00800-5.
+\bibitem{horvitz1952} D.~G. Horvitz, D.~J. Thompson. A generalization of sampling without replacement from a finite universe. \emph{JASA}, 47(260):663--685, 1952.
+\bibitem{hajek1971} J.~H\'ajek. Comment on a paper by D.~Basu. In \emph{Foundations of Statistical Inference}, 1971.
+\bibitem{waudbysmith2024} I.~Waudby-Smith, A.~Ramdas. Estimating means of bounded random variables by betting. \emph{JRSS-B}, 86(1):1--27, 2024.
+\bibitem{howard2021} S.~R. Howard, A.~Ramdas, J.~McAuliffe, J.~Sekhon. Time-uniform, nonparametric, nonasymptotic confidence sequences. \emph{Annals of Statistics}, 49(2):1055--1080, 2021.
+\bibitem{ville1939} J.~Ville. \emph{\'Etude critique de la notion de collectif}. Gauthier-Villars, 1939.
+\bibitem{wilson1927} E.~B. Wilson. Probable inference, the law of succession, and statistical inference. \emph{JASA}, 22(158):209--212, 1927.
+\bibitem{kok2007} S.~Kok, P.~Domingos. Statistical predicate invention. \emph{ICML}, 2007.
+\bibitem{toutanova2015} K.~Toutanova, D.~Chen. Observed versus latent features for knowledge base and text inference. \emph{CVSC Workshop}, 2015.
+\bibitem{dettmers2018} T.~Dettmers, P.~Minervini, P.~Stenetorp, S.~Riedel. Convolutional 2D knowledge graph embeddings. \emph{AAAI}, 2018.
+\bibitem{codex} T.~Safavi, D.~Koutra. CoDEx: A comprehensive knowledge graph completion benchmark. \emph{EMNLP}, 2020.
+\bibitem{xiong2017} W.~Xiong, T.~Hoang, W.~Y. Wang. DeepPath: A reinforcement learning method for knowledge graph reasoning. \emph{EMNLP}, 2017.
+\bibitem{mahdisoltani2015} F.~Mahdisoltani, J.~Biega, F.~Suchanek. YAGO3: A knowledge base from multilingual Wikipedias. \emph{CIDR}, 2015.
+\end{thebibliography}
+\end{document}

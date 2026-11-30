@@ -100,6 +100,11 @@ Reconstructed from file timestamps and `results/log_*.txt` for runs before 2026-
   (`log_rules_big.txt`, no "skipped" count → older `exp_rules.py` without the size filter); the file was only rewritten
   by `--add-pca` at 15:34. Java keeps 237 rules with the filter applied; 33 rows shift. Fixed by the full Java rerun (E-open-2).
 
+### E11 — 2026-11-30 · Git + GitHub
+- Python sources moved to `code/python_archive/` (local only); `analyze.py` reads `RC_RESULTS` or `code/results` (Change 1).
+- Commit `d6b6758` on `main` (68 files, 2.4 MB; no course PDFs/datasets) → private repo
+  https://github.com/AGMatrix/kg-rule-confidence-sampling (D28).
+
 ---
 
 ## Open execution items

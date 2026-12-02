@@ -5,7 +5,7 @@
 \lstset{basicstyle=\ttfamily\small,columns=fullflexible,frame=single,xleftmargin=4pt}
 \usepackage[hidelinks]{hyperref}
 \setlist{itemsep=2pt,topsep=3pt}
-\newcommand{\conf}{\mathrm{conf}}
+\newcommand{\conf}{\mathrm{Conf}}
 \graphicspath{{../code/results/}}
 
 \title{Anytime-Valid, Bias-Corrected Sampling of Horn Rule Confidence\\[2pt]
@@ -60,12 +60,18 @@ h(X,Y) \Leftarrow b_1(X,A_1), b_2(A_1,A_2), \dots, b_n(A_{n-1},Y),
 where an atom may also be read in reverse, $b_i(A_i,A_{i-1})$.
 The class restricts rules to three atoms including the head, i.e.\ $n \le 2$~\cite{fc}. We include $n=3$, which AnyBURL also mines~\cite{meilicke2024}.
 Distinct variables bind distinct entities (object identity, as in AnyBURL and the class's injective \textsc{IsomorphismSearch}~\cite{sm}).
-With $B(r)$ the distinct pairs $(x,y)$ that satisfy the body, the three confidences of~\cite{fc} are
-\begin{gather*}
-\conf_{CWA} = \frac{|\mathrm{Sup}(r)|}{|B(r)|},\qquad
-\conf_{S} = \frac{|\mathrm{Sup}(r)|}{|\{(x,y)\in B(r): h(x,\_)\in G\}|},\\
-\conf_{O} = \frac{|\mathrm{Sup}(r)|}{|\{(x,y)\in B(r): h(\_,y)\in G\}|}.
-\end{gather*}
+Following the fact-checking notes~\cite{fc}, let $\Phi_{B(?x,?y)}$ be the set of groundings $\phi$ of the rule body. The support of a rule $r_i$ and the set of all body pairs are
+\begin{align*}
+\mathrm{Sup}(r_i) &= \{(\phi(?x),\phi(?y)) \mid \phi \in \Phi_{B(?x,?y)} \land h(?x,?y)\},\\
+\mathrm{Sup}(B(?x,?y)) &= \{(\phi(?x),\phi(?y)) \mid \phi \in \Phi_{B(?x,?y)}\},
+\end{align*}
+that is, the pairs for which the head holds in the KG, and all pairs the body produces. With $\_$ meaning ``I don't care'', the three confidences are
+\begin{align*}
+\conf_{CWA}(r_i) &= \frac{|\mathrm{Sup}(r_i)|}{|\mathrm{Sup}(B(?x,?y))|},\\
+\conf_{S}(r_i) &= \frac{|\mathrm{Sup}(r_i)|}{|\mathrm{Sup}(B(?x,?y) \land h(?x,\_))|},\\
+\conf_{O}(r_i) &= \frac{|\mathrm{Sup}(r_i)|}{|\mathrm{Sup}(B(?x,?y) \land h(\_,?y))|}.
+\end{align*}
+Here $\conf_S$ keeps only body pairs whose subject has some $h$-fact, and $\conf_O$ keeps only pairs whose object has some $h$-fact.
 
 \subsection{Sampling-based confidence}
 AnyBURL~\cite{meilicke2024} draws a start entity uniformly from the set $S$ of entities that have an edge matching the first atom. It then follows each body atom to a uniformly random neighbour, discards attempts that dead-end or revisit an entity, and reports the share of distinct sampled pairs whose head holds.
@@ -79,7 +85,7 @@ For $n=2$, the number of paths $X \to A_1 \to Y$ is $(A_1A_2)_{xy}$. Object iden
 \[
 C = A_1A_2 - \mathrm{diag}(A_1)A_2 - A_1\mathrm{diag}(A_2) + \mathrm{diag}(A_1)\mathrm{diag}(A_2),
 \]
-and $B(r) = \{(x,y): C_{xy} > 0, x \ne y\}$.
+and $\mathrm{Sup}(B(?x,?y)) = \{(x,y): C_{xy} > 0, x \ne y\}$.
 For $n=3$, zeroing the diagonals of $A_1,A_2,A_3$ enforces $X{\ne}A_1$, $A_1{\ne}A_2$ and $A_2{\ne}Y$. Inclusion--exclusion removes the two remaining equalities:
 \[
 C = A_1A_2A_3 - \mathrm{diag}(A_1A_2)\,A_3 - A_1\,\mathrm{diag}(A_2A_3) + A_1 \circ A_2^{\top} \circ A_3 .

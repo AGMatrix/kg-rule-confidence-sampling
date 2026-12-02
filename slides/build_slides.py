@@ -403,7 +403,7 @@ notes(s, "VEDANT (1.5 min). Explain the walk: uniform start, uniform neighbour, 
 
 # 7 C1 results -------------------------------------------------------------------
 s = prs.slides.add_slide(BLANK); bg(s, WHITE)
-title(s, "Horvitz–Thompson removes the bias: 3–15× lower error",
+title(s, "Horvitz–Thompson removes the bias: 2–22× lower error",
       "RMSE against exact CWA confidence after 10,000 walks (paper sampler)")
 chip(s, 12.05, 0.45, "C1", color=BLUE)
 d = bias[(bias["mode"] == "entity") & (bias.target == "cwa") & (bias.walks == 10000)].set_index("graph")
@@ -415,14 +415,14 @@ cd.add_series("importance-weighted", [round(float(d.loc[g, "rmse_snis"]), 4) for
 ch = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.6), Inches(1.75), Inches(8.3), Inches(5.0), cd).chart
 style_chart(ch, [BLUE, ORANGE, AQUA], fmt="0.00", size=13)
 ch.plots[0].gap_width = 60
-stat(s, 9.3, 1.9, 3.6, "+0.001 to +0.024", "bias of the paper's estimate left after 10,000 walks on the large graphs", color=BLUE, big_size=24)
-stat(s, 9.3, 3.5, 3.5, "± 0.0003", "bias of Horvitz–Thompson at the same budget", color=ORANGE, big_size=24)
+stat(s, 9.3, 1.9, 3.6, "+0.001 to +0.025", "bias of the paper's estimate left after 10,000 walks on the large graphs", color=BLUE, big_size=24)
+stat(s, 9.3, 3.5, 3.5, "± 0.0004", "bias of Horvitz–Thompson at the same budget", color=ORANGE, big_size=24)
 text(s, 9.3, 5.1, 3.5, 1.6, "Nations and UMLS: no difference, since small bodies get fully enumerated and the naive share becomes exact.",
      size=14, color=INK2)
 footer(s, 7, "Vedant")
 notes(s, "VEDANT (1.5 min). On the five larger graphs the paper's naive estimate plateaus: bias stays positive after "
          "10,000 walks. Horvitz-Thompson uses the inclusion probability 1-(1-pi)^N of each distinct pair and is unbiased; "
-         "RMSE drops 3-15x. The importance-weighted estimator is also unbiased but slightly noisier because it ignores "
+         "RMSE drops 2-22x. The importance-weighted estimator is also unbiased but slightly noisier because it ignores "
          "duplicates. On the two small graphs everything converges because the sampler sees every pair.")
 
 # 8 sampler error at stop ----------------------------------------------------------
@@ -438,12 +438,12 @@ ch = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.6), Inches(1.75
 style_chart(ch, [BLUE, ORANGE], fmt="0%", size=13, labels=True)
 ch.plots[0].gap_width = 70
 stat(s, 9.3, 1.9, 3.5, "12–20%", "of naive estimates off by more than ε on the five larger graphs", color=BLUE)
-stat(s, 9.3, 3.55, 3.5, "0.4–3%", "for Horvitz–Thompson, from the same walks", color=ORANGE)
+stat(s, 9.3, 3.55, 3.5, "0–3%", "for Horvitz–Thompson, from the same walks", color=ORANGE)
 text(s, 9.3, 5.2, 3.5, 1.4, "Same walks, same stopping point: only the estimator changes.", size=14, color=INK2)
 footer(s, 8, "Vedant")
 notes(s, "VEDANT (1 min). Same runs, same stopping point (the paper-style heuristic: 20,000 attempts, 1,000 distinct "
          "pairs or a 500-pair duplicate streak). The naive estimate misses by more than epsilon in 12-20% of runs on "
-         "the larger graphs; the HT estimate in 0.4-3%. The fix is free: no extra walks.")
+         "the larger graphs; the HT estimate in 0-3%. The fix is free: no extra walks.")
 
 # 9 class Hoeffding & cost ---------------------------------------------------------
 s = prs.slides.add_slide(BLANK); bg(s, WHITE)
@@ -461,14 +461,14 @@ style_chart(ch, [BLUE, YELLOW, ORANGE, AQUA], fmt="#,##0", size=12, maxv=20000)
 ch.plots[0].gap_width = 50
 bullets(s, 9.3, 1.9, 3.6, 4.8, [
     [("Never fires on small bodies: ", {"bold": True}), ("100% of Nations runs and 86% of UMLS runs hit the budget", {})],
-    [("Misses its promise: ", {"bold": True}), ("error > 0.05 in 13–21% of runs on the large graphs", {})],
+    [("Misses its promise: ", {"bold": True}), ("error > 0.05 in 12–22% of runs on the large graphs", {})],
     [("Why: ", {"bold": True}), ("Hoeffding assumes uniform draws; walks are not", {})],
-    [("Edge start ", {"bold": True, "color": AQUA}), ("cuts our attempts by 30–62% on the larger graphs", {})],
+    [("Edge start ", {"bold": True, "color": AQUA}), ("cuts our attempts by 30–63% on the larger graphs", {})],
 ], size=14)
 footer(s, 9, "Vedant")
 notes(s, "VEDANT (1.5 min). The class notes give n >= ln(2/alpha)/(2 eps^2) = 738 distinct pairs. Two problems: "
          "when the body has fewer than 738 pairs it never fires (use the finite-population version, eq. 8 in the "
-         "notes), and with walk sampling it misses by more than epsilon in 13-21% of runs. Our confidence sequence "
+         "notes), and with walk sampling it misses by more than epsilon in 12-22% of runs. Our confidence sequence "
          "stops at a similar cost to the paper heuristic. Hand over to Samuel.")
 
 # 10 coverage ------------------------------------------------------------------------
@@ -484,14 +484,14 @@ cd.add_series("anytime CS, weighted (ours)", [round(sv(g, "edge", "cwa", "cs", "
 ch = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.6), Inches(1.75), Inches(8.3), Inches(5.0), cd).chart
 style_chart(ch, [BLUE, ORANGE, AQUA], fmt="0%", size=12, maxv=1.0, minv=0)
 ch.plots[0].gap_width = 60
-stat(s, 9.3, 1.9, 3.5, "98.4–100%", "coverage of our sequence on all 7 graphs, CWA and both PCA confidences", color=AQUA)
-stat(s, 9.3, 3.55, 3.5, "70–79%", "Wilson on the five larger graphs (promised 95%)", color=BLUE)
-text(s, 9.3, 5.15, 3.5, 1.6, "Same sequence on raw walks: 35–67%. It is valid, but for the walk-weighted mean, not the confidence.",
+stat(s, 9.3, 1.9, 3.5, "98.2–100%", "coverage of our sequence on all 7 graphs, CWA and both PCA confidences", color=AQUA)
+stat(s, 9.3, 3.55, 3.5, "70–80%", "Wilson on the five larger graphs (promised 95%)", color=BLUE)
+text(s, 9.3, 5.15, 3.5, 1.6, "Same sequence on raw walks: 37–68%. It is valid, but for the walk-weighted mean, not the confidence.",
      size=14, color=INK2)
 footer(s, 10, "Samuel")
 notes(s, "SAMUEL (1.5 min). Our sequence is a betting martingale per candidate value theta (Waudby-Smith and Ramdas); "
          "by Ville's inequality it stays valid however early we stop. Weighted by 1/pi it targets the true confidence: "
-         "98.4-100% coverage. Wilson checked repeatedly on biased walks: 70-79%. The raw-walk control isolates the "
+         "98.2-100% coverage. Wilson checked repeatedly on biased walks: 70-80%. The raw-walk control isolates the "
          "cause: the method is fine, the target is wrong without the weights.")
 
 # 11 closed world -----------------------------------------------------------------------
@@ -550,14 +550,14 @@ notes(s, "SAMUEL (1.5 min). Following the class evaluation protocol: tail querie
 # 13 worked / didn't -----------------------------------------------------------------------
 s = prs.slides.add_slide(BLANK); bg(s, WHITE)
 title(s, "What worked, and what did not")
-good = ["Horvitz–Thompson: unbiased, 3–15× lower RMSE, no extra walks",
-        "Anytime-valid sequence: 98.4–100% coverage on all 7 graphs",
-        "Edge-start walks: 30–62% fewer attempts",
+good = ["Horvitz–Thompson: unbiased, 2–22× lower RMSE, no extra walks",
+        "Anytime-valid sequence: 98.2–100% coverage on all 7 graphs",
+        "Edge-start walks: 30–63% fewer attempts",
         "Exact truth verified twice: brute force (1,200) and Neo4j (210)",
         "Corrected confidence recovers exact link prediction (CoDEx-M AMR 0.867 vs 0.827)"]
 bad = ["C3 ranking-aware stopping: 1.5–1.9× more attempts",
-       "Degree-based weight bound is loose: 5–29% of runs hit the budget",
-       "Class Hoeffding n: misses in 13–21%; never fires below 738 pairs",
+       "Degree-based weight bound is loose: 6–28% of runs hit the budget",
+       "Class Hoeffding n: misses in 12–22%; never fires below 738 pairs",
        "Largest rules (> 2·10⁷ paths) excluded from ground truth",
        "Cypher 15–50× slower than sparse joins for exact counts"]
 for col, (hd, items, c, mark) in enumerate([("Worked well", good, AQUA, "✓"), ("Did not work well", bad, RED, "✗")]):

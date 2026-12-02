@@ -1,7 +1,0 @@
-[codex_m] mined 2026 rules in 80s
-[codex_m] exact confidence for 1170 candidates in 160s; kept 237 study rules; strata L1b0=25, L1b1=14, L1b2=3, L1b3=4, L2b0=25, L2b1=25, L2b2=25, L2b3=25, L3b0=25, L3b1=25, L3b2=20, L3b3=21
-[fb15k-237] mined 24162 rules in 334s
-[fb15k-237] exact confidence for 1760 candidates in 27s; kept 300 study rules; strata L1b0=25, L1b1=25, L1b2=25, L1b3=25, L2b0=25, L2b1=25, L2b2=25, L2b3=25, L3b0=25, L3b1=25, L3b2=25, L3b3=25
-[nell995] mined 11482 rules in 155s
-[nell995] exact confidence for 1522 candidates in 8s; kept 265 study rules; strata L1b0=25, L1b1=25, L1b2=25, L1b3=25, L2b0=25, L2b1=25, L2b2=25, L2b3=7, L3b0=25, L3b1=25, L3b2=25, L3b3=8
-[yago3-10] mined 443 rules in 47s

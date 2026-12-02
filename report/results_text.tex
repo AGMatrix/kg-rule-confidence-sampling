@@ -13,8 +13,8 @@ The same join takes a median of 3--63\,ms in Cypher against 0.2--3\,ms with spar
 Figure~\ref{fig:rmse} plots the error against the exact CWA confidence as sampling continues, using the paper's sampler (uniform start entity).
 \begin{itemize}
   \item \textbf{Small graphs.} On Nations and UMLS the three estimators behave alike. Bodies are small (often fewer than 1{,}000 pairs), so the sampler soon sees every pair and the naive estimate becomes exact.
-  \item \textbf{Larger graphs.} On the five larger graphs the naive error stops falling. After 10{,}000 walks its bias is still $+0.001$ to $+0.024$ (it overestimates), and its RMSE is 0.027--0.062.
-  \item \textbf{Corrected estimators.} The Horvitz--Thompson estimator has a bias within $\pm0.0003$ and an RMSE of 0.003--0.014 at the same budget, 3--15$\times$ smaller.
+  \item \textbf{Larger graphs.} On the five larger graphs the naive error stops falling. After 10{,}000 walks its bias is still $+0.001$ to $+0.025$ (it overestimates), and its RMSE is 0.027--0.062.
+  \item \textbf{Corrected estimators.} The Horvitz--Thompson estimator has a bias within $\pm0.0004$ and an RMSE of 0.002--0.021 at the same budget, 2--22$\times$ smaller.
   \item \textbf{HT vs.\ IW.} The importance-weighted (IW) estimator is unbiased too, but slightly noisier. It does not benefit from counting distinct pairs.
 \end{itemize}
 \begin{figure}[H]\centering
@@ -26,12 +26,12 @@ Figure~\ref{fig:rmse} plots the error against the exact CWA confidence as sampli
 \subsection{RQ2: only the anytime-valid sequence keeps its promise (C2)}
 Figure~\ref{fig:coverage} and Table~\ref{tab:stops} report coverage and error at the moment each rule stops ($\varepsilon=\alpha=0.05$).
 \begin{itemize}
-  \item \textbf{Our sequence.} It contains the exact confidence in 98.4--100\% of runs on every graph, for CWA and both PCA confidences.
-  \item \textbf{Wilson.} The interval checked after every batch covers only 70--79\% of runs on the five larger graphs.
-  \item \textbf{Raw walks.} The same betting sequence run on raw walk outcomes covers only 35--67\%. It is valid for the walk-weighted mean, which is a different quantity from the confidence. This shows that the shortfall is bias, not the interval method.
-  \item \textbf{Class Hoeffding $n$.} Its sample size ($n=738$) promises an error below $0.05$ with probability $0.95$. With the paper's estimator, the error exceeded $0.05$ in 13--21\% of runs on the larger graphs, because walks are not uniform draws.
+  \item \textbf{Our sequence.} It contains the exact confidence in 98.2--100\% of runs on every graph, for CWA and both PCA confidences.
+  \item \textbf{Wilson.} The interval checked after every batch covers only 70--80\% of runs on the five larger graphs.
+  \item \textbf{Raw walks.} The same betting sequence run on raw walk outcomes covers only 37--68\%. It is valid for the walk-weighted mean, which is a different quantity from the confidence. This shows that the shortfall is bias, not the interval method.
+  \item \textbf{Class Hoeffding $n$.} Its sample size ($n=738$) promises an error below $0.05$ with probability $0.95$. With the paper's estimator, the error exceeded $0.05$ in 12--22\% of runs on the larger graphs, because walks are not uniform draws.
   \item \textbf{Hoeffding on small bodies.} When a body has fewer than 738 pairs, the Hoeffding stop never fires. This happened in 100\% of runs on Nations and 86\% on UMLS. The finite-population form of the bound in~\cite{est} is needed there.
-  \item \textbf{HT at the same stops.} Read at the heuristic stop, the HT estimator's error exceeds $0.05$ in only 0.4--3\% of runs.
+  \item \textbf{HT at the same stops.} Read at the heuristic stop, the HT estimator's error exceeds $0.05$ in only 0--3\% of runs.
 \end{itemize}
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{fig_coverage.png}
@@ -46,8 +46,8 @@ Figure~\ref{fig:coverage} and Table~\ref{tab:stops} report coverage and error at
 
 \paragraph{Cost.}
 With the edge-start walk the sequence stops after 2{,}000--9{,}500 attempts on average (Figure~\ref{fig:cost}), similar to the paper's heuristic.
-Starting at an edge cuts the attempts needed by 30--62\% compared with an entity start on the five larger graphs (e.g.\ YAGO3-10: 7{,}157 $\to$ 2{,}698).
-On 5--29\% of runs the sequence uses the full budget of 20{,}000 attempts without reaching the target width. These are rules whose degree-based weight bound is loose.
+Starting at an edge cuts the attempts needed by 30--63\% compared with an entity start on the five larger graphs (e.g.\ YAGO3-10: 7{,}173 $\to$ 2{,}679).
+On 6--28\% of runs the sequence uses the full budget of 20{,}000 attempts without reaching the target width. These are rules whose degree-based weight bound is loose.
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{fig_cost.png}
 \caption{Mean attempts until each stopping rule fires (CWA). The budget is 20{,}000 attempts.}

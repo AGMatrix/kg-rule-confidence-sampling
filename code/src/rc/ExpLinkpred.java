@@ -1,5 +1,7 @@
 package rc;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -145,64 +147,119 @@ final class ExpLinkpred {
         Csr pairs(Rule r) { return pairs.computeIfAbsent(r, x -> Rules.bodyPairs(train, x.body)); }
 
         Csr pairsT(Rule r) { return pairsT.computeIfAbsent(r, x -> pairs(x).transpose()); }
+
+        /** Frees the cached body pairs of these rules (memory only; results are unchanged). */
+        void evict(List<Rule> rules) { for (Rule x : rules) { pairs.remove(x); pairsT.remove(x); } }
     }
 
     /** Ranks and totals for tail and head queries of every test triple. */
-    static double[][] evaluate(Ctx cx, Map<Integer, List<Rule>> rbh, Map<Rule, Double> confS,
-                               Map<Rule, Double> confO, int[][] test) {
-        DoubleList ranks = new DoubleList(), totals = new DoubleList();
+    static double[][][] evaluateAll(Ctx cx, Map<Integer, List<Rule>> rbh, String[] methods,
+                                    Map<String, Map<Rule, Double>> cSm, Map<String, Map<Rule, Double>> cOm,
+                                    int[][] test) {
+        DoubleList[] RK = new DoubleList[methods.length], TT = new DoubleList[methods.length];
+        for (int i = 0; i < methods.length; i++) { RK[i] = new DoubleList(); TT[i] = new DoubleList(); }
         LinkedHashMap<Integer, List<int[]>> byRel = new LinkedHashMap<>();
         for (int[] tr : test) byRel.computeIfAbsent(tr[1], k -> new ArrayList<>()).add(new int[]{tr[0], tr[2]});
+        int done = 0;
         for (Map.Entry<Integer, List<int[]>> e : byRel.entrySet()) {
             int r = e.getKey();
             List<Rule> rules = rbh.getOrDefault(r, List.of());
-            List<Object[]> tail = new ArrayList<>(), head = new ArrayList<>();
-            for (Rule x : rules) {
-                double cs = confS.getOrDefault(x, 0.0), co = confO.getOrDefault(x, 0.0);
-                if (cs > 0) tail.add(new Object[]{cs, cx.pairs(x)});
-                if (co > 0) head.add(new Object[]{co, cx.pairsT(x)});
-            }
-            for (int[] ht : e.getValue()) {
-                for (int side = 0; side < 2; side++) {
-                    boolean isTail = side == 0;
-                    int q = isTail ? ht[0] : ht[1], ans = isTail ? ht[1] : ht[0];
-                    HashMap<Integer, DoubleList> cand = new HashMap<>();
-                    for (Object[] cm : isTail ? tail : head) {
-                        double c = (Double) cm[0];
-                        Csr m = (Csr) cm[1];
-                        for (int p = m.ptr[q]; p < m.ptr[q + 1]; p++)
-                            cand.computeIfAbsent(m.idx[p], k -> new DoubleList()).add(c);
-                    }
-                    List<double[]> negKeys = new ArrayList<>();
-                    for (Map.Entry<Integer, DoubleList> c : cand.entrySet()) {
-                        int y = c.getKey();
-                        if (y == ans) continue;
-                        boolean tru = isTail ? cx.isKnown(q, r, y) : cx.isKnown(y, r, q);
-                        if (!tru) negKeys.add(key(c.getValue()));
-                    }
-                    // negatives = all entities except the answer and other true facts
-                    int nKnown = cx.kq.getOrDefault(cx.kqKey(q, r, isTail), 0) - 1;
-                    double total = cx.nEnt - 1 - nKnown;
-                    double rank;
-                    if (cand.containsKey(ans)) {
-                        double[] k = key(cand.get(ans));
-                        int gt = 0, eq = 0;
-                        for (double[] nk : negKeys) {
-                            int c = cmpKey(nk, k);
-                            if (c > 0) gt++;
-                            else if (c == 0) eq++;
+            // all confidence variants are scored per relation, so the body pairs of this
+            // relation's rules can be freed afterwards
+            for (int mi = 0; mi < methods.length; mi++) {
+                Map<Rule, Double> confS = cSm.get(methods[mi]), confO = cOm.get(methods[mi]);
+                DoubleList ranks = RK[mi], totals = TT[mi];
+                List<Object[]> tail = new ArrayList<>(), head = new ArrayList<>();
+                for (Rule x : rules) {
+                    double cs = confS.getOrDefault(x, 0.0), co = confO.getOrDefault(x, 0.0);
+                    if (cs > 0) tail.add(new Object[]{cs, cx.pairs(x)});
+                    if (co > 0) head.add(new Object[]{co, cx.pairsT(x)});
+                }
+                for (int[] ht : e.getValue()) {
+                    for (int side = 0; side < 2; side++) {
+                        boolean isTail = side == 0;
+                        int q = isTail ? ht[0] : ht[1], ans = isTail ? ht[1] : ht[0];
+                        HashMap<Integer, DoubleList> cand = new HashMap<>();
+                        for (Object[] cm : isTail ? tail : head) {
+                            double c = (Double) cm[0];
+                            Csr m = (Csr) cm[1];
+                            for (int p = m.ptr[q]; p < m.ptr[q + 1]; p++)
+                                cand.computeIfAbsent(m.idx[p], k -> new DoubleList()).add(c);
                         }
-                        rank = (2.0 * (1 + gt) + eq) / 2;
-                    } else {          // answer and all unscored negatives tie at the bottom
-                        double eq = total - negKeys.size();
-                        rank = (2.0 * (1 + negKeys.size()) + eq) / 2;
+                        List<double[]> negKeys = new ArrayList<>();
+                        for (Map.Entry<Integer, DoubleList> c : cand.entrySet()) {
+                            int y = c.getKey();
+                            if (y == ans) continue;
+                            boolean tru = isTail ? cx.isKnown(q, r, y) : cx.isKnown(y, r, q);
+                            if (!tru) negKeys.add(key(c.getValue()));
+                        }
+                        // negatives = all entities except the answer and other true facts
+                        int nKnown = cx.kq.getOrDefault(cx.kqKey(q, r, isTail), 0) - 1;
+                        double total = cx.nEnt - 1 - nKnown;
+                        double rank;
+                        if (cand.containsKey(ans)) {
+                            double[] k = key(cand.get(ans));
+                            int gt = 0, eq = 0;
+                            for (double[] nk : negKeys) {
+                                int c = cmpKey(nk, k);
+                                if (c > 0) gt++;
+                                else if (c == 0) eq++;
+                            }
+                            rank = (2.0 * (1 + gt) + eq) / 2;
+                        } else {          // answer and all unscored negatives tie at the bottom
+                            double eq = total - negKeys.size();
+                            rank = (2.0 * (1 + negKeys.size()) + eq) / 2;
+                        }
+                        ranks.add(rank);
+                        totals.add(total);
                     }
-                    ranks.add(rank);
-                    totals.add(total);
                 }
             }
+            cx.evict(rules);
+            if (++done % 10 == 0 || done == byRel.size())
+                System.out.printf("  evaluated %d/%d relations, heap in use %d MB%n", done, byRel.size(),
+                        (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) >> 20);
         }
-        return new double[][]{ranks.toArray(), totals.toArray()};
+        double[][][] out = new double[methods.length][][];
+        for (int i = 0; i < methods.length; i++) out[i] = new double[][]{RK[i].toArray(), TT[i].toArray()};
+        return out;
+    }
+
+    /** Saves/loads the sampled confidences so that a failed evaluation does not repeat the sampling. */
+    static void saveConf(Path f, List<Rule> all, String[] methods, Map<String, Map<Rule, Double>> cS,
+                         Map<String, Map<Rule, Double>> cO, Map<String, Long> cost) {
+        StringBuilder sb = new StringBuilder("n_rules," + all.size() + "\n");
+        for (String m : methods) {
+            sb.append("cost,").append(m).append(',').append(cost.get(m)).append('\n');
+            for (int i = 0; i < all.size(); i++) {
+                sb.append("S,").append(m).append(',').append(i).append(',').append(cS.get(m).get(all.get(i))).append('\n');
+                sb.append("O,").append(m).append(',').append(i).append(',').append(cO.get(m).get(all.get(i))).append('\n');
+            }
+        }
+        try { Files.writeString(f, sb.toString()); } catch (java.io.IOException ex) { throw new RuntimeException(ex); }
+    }
+
+    static boolean loadConf(Path f, List<Rule> all, String[] methods, Map<String, Map<Rule, Double>> cS,
+                            Map<String, Map<Rule, Double>> cO, Map<String, Long> cost) {
+        if (!Files.exists(f)) return false;
+        try {
+            List<String> lines = Files.readAllLines(f);
+            if (lines.isEmpty() || !lines.get(0).equals("n_rules," + all.size())) return false;
+            Map<String, Map<Rule, Double>> s2 = new HashMap<>(), o2 = new HashMap<>();
+            Map<String, Long> c2 = new HashMap<>();
+            for (String m : methods) { s2.put(m, new HashMap<>()); o2.put(m, new HashMap<>()); }
+            for (int k = 1; k < lines.size(); k++) {
+                String[] q = lines.get(k).split(",");
+                if (q[0].equals("cost")) c2.put(q[1], Long.parseLong(q[2]));
+                else (q[0].equals("S") ? s2 : o2).get(q[1]).put(all.get(Integer.parseInt(q[2])), Double.parseDouble(q[3]));
+            }
+            for (String m : methods)
+                if (!c2.containsKey(m) || s2.get(m).size() != all.size() || o2.get(m).size() != all.size()) return false;
+            for (String m : methods) { cS.put(m, s2.get(m)); cO.put(m, o2.get(m)); cost.put(m, c2.get(m)); }
+            return true;
+        } catch (RuntimeException | java.io.IOException ex) {
+            return false;
+        }
     }
 
     static double nz(Object v) {
@@ -241,46 +298,54 @@ final class ExpLinkpred {
         Map<String, Map<Rule, Double>> cS = new LinkedHashMap<>(), cO = new LinkedHashMap<>();
         Map<String, Long> cost = new LinkedHashMap<>();
         for (String m : methods) { cS.put(m, new HashMap<>()); cO.put(m, new HashMap<>()); cost.put(m, 0L); }
-        for (Rule r : all) {
-            long[] e = Rules.exactAll(train, r);
-            cS.get("exact").put(r, e[2] != 0 ? (double) e[0] / e[2] : 0.0);
-            cO.get("exact").put(r, e[3] != 0 ? (double) e[0] / e[3] : 0.0);
-        }
-        for (Rule r : all) {
-            Sampler.RunResult st = new Sampler(train, r, "entity").run(rng, new int[0]);
-            for (String t : new String[]{"pcas", "pcao"}) {
-                Map<String, Map<Rule, Double>> side = t.equals("pcas") ? cS : cO;
-                side.get("naive_heur").put(r, nz(st.stop("heuristic", t).get("naive")));
-                side.get("ht_heur").put(r, nz(st.stop("heuristic", t).get("ht")));
-                side.get("hoeffding").put(r, nz(st.stop("hoeffding", t).get("naive")));
+        Path confCache = Util.RES.resolve(g + "_conf_cache.csv");
+        boolean cached = loadConf(confCache, all, methods, cS, cO, cost);
+        if (cached) System.out.printf("[%s] loaded sampled confidences from %s%n", g, confCache.getFileName());
+        if (!cached) {
+            for (Rule r : all) {
+                long[] e = Rules.exactAll(train, r);
+                cS.get("exact").put(r, e[2] != 0 ? (double) e[0] / e[2] : 0.0);
+                cO.get("exact").put(r, e[3] != 0 ? (double) e[0] / e[3] : 0.0);
             }
-            long a = (Long) st.stop("heuristic", "pcas").get("attempts");
-            cost.merge("naive_heur", a, Long::sum);
-            cost.merge("ht_heur", a, Long::sum);
-            cost.merge("hoeffding", Math.max((Long) st.stop("hoeffding", "pcas").get("attempts"),
-                    (Long) st.stop("hoeffding", "pcao").get("attempts")), Long::sum);
-            st = new Sampler(train, r, "edge").run(rng, new int[0]);
-            cS.get("snis_cs").put(r, nz(st.stop("cs", "pcas").get("snis")));
-            cO.get("snis_cs").put(r, nz(st.stop("cs", "pcao").get("snis")));
-            cost.merge("snis_cs", Math.max((Long) st.stop("cs", "pcas").get("attempts"),
-                    (Long) st.stop("cs", "pcao").get("attempts")), Long::sum);
-        }
-        long[] wra = {0};
-        for (List<Rule> lst : rbh.values()) {
-            List<Sampler> sm = new ArrayList<>();
-            for (Rule r : lst) sm.add(new Sampler(train, r, "edge"));
-            for (String t : new String[]{"pcas", "pcao"}) {
-                double[] est = rankingAware(sm, rng, t, wra);   // separate walks per target, both counted
-                Map<Rule, Double> d = (t.equals("pcas") ? cS : cO).get("snis_rank");
-                for (int i = 0; i < lst.size(); i++) d.put(lst.get(i), est[i]);
+            for (Rule r : all) {
+                Sampler.RunResult st = new Sampler(train, r, "entity").run(rng, new int[0]);
+                for (String t : new String[]{"pcas", "pcao"}) {
+                    Map<String, Map<Rule, Double>> side = t.equals("pcas") ? cS : cO;
+                    side.get("naive_heur").put(r, nz(st.stop("heuristic", t).get("naive")));
+                    side.get("ht_heur").put(r, nz(st.stop("heuristic", t).get("ht")));
+                    side.get("hoeffding").put(r, nz(st.stop("hoeffding", t).get("naive")));
+                }
+                long a = (Long) st.stop("heuristic", "pcas").get("attempts");
+                cost.merge("naive_heur", a, Long::sum);
+                cost.merge("ht_heur", a, Long::sum);
+                cost.merge("hoeffding", Math.max((Long) st.stop("hoeffding", "pcas").get("attempts"),
+                        (Long) st.stop("hoeffding", "pcao").get("attempts")), Long::sum);
+                st = new Sampler(train, r, "edge").run(rng, new int[0]);
+                cS.get("snis_cs").put(r, nz(st.stop("cs", "pcas").get("snis")));
+                cO.get("snis_cs").put(r, nz(st.stop("cs", "pcao").get("snis")));
+                cost.merge("snis_cs", Math.max((Long) st.stop("cs", "pcas").get("attempts"),
+                        (Long) st.stop("cs", "pcao").get("attempts")), Long::sum);
             }
+            long[] wra = {0};
+            for (List<Rule> lst : rbh.values()) {
+                List<Sampler> sm = new ArrayList<>();
+                for (Rule r : lst) sm.add(new Sampler(train, r, "edge"));
+                for (String t : new String[]{"pcas", "pcao"}) {
+                    double[] est = rankingAware(sm, rng, t, wra);   // separate walks per target, both counted
+                    Map<Rule, Double> d = (t.equals("pcas") ? cS : cO).get("snis_rank");
+                    for (int i = 0; i < lst.size(); i++) d.put(lst.get(i), est[i]);
+                }
+            }
+            cost.put("snis_rank", wra[0]);
+            saveConf(confCache, all, methods, cS, cO, cost);
         }
-        cost.put("snis_rank", wra[0]);
         System.out.printf("[%s] confidences ready (%.0fs)%n", g, Util.secs(t0));
 
         List<LinkedHashMap<String, Object>> rows = new ArrayList<>();
-        for (String name : methods) {
-            double[][] rt = evaluate(cx, rbh, cS.get(name), cO.get(name), test);
+        double[][][] RT = evaluateAll(cx, rbh, methods, cS, cO, test);
+        for (int mi = 0; mi < methods.length; mi++) {
+            String name = methods[mi];
+            double[][] rt = RT[mi];
             LinkedHashMap<String, Object> m = metrics(rt[0], rt[1]);
             LinkedHashMap<String, Object> row = new LinkedHashMap<>();
             row.put("graph", g);

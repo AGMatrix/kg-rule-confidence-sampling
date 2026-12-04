@@ -2,10 +2,10 @@
 \begin{itemize}
   \item \textbf{Bias correction (C1).} Horvitz--Thompson removed the bias on every graph and cut RMSE 2--22$\times$ on the five larger graphs. It needs no extra walks, only $\pi(x,y)$ for each sampled pair. It is the class's \textsc{ComputeProbability} idea~\cite{est}, applied per pair.
   \item \textbf{Anytime-valid stopping (C2).} The confidence sequence was the only stopping rule that kept its 95\% promise on all seven graphs (98.2--100\%), for CWA and both PCA confidences. It did so at a cost similar to the paper's heuristic.
-  \item \textbf{Edge-start walks.} They tightened the sequence and saved up to 62\% of attempts.
+  \item \textbf{Edge-start walks.} They tightened the sequence and saved up to 63\% of attempts.
   \item \textbf{Exact ground truth.} Sparse-matrix joins with object-identity corrections matched brute force on 1{,}200 rules and Cypher on 210 rules, so every error number in this report is measured against a verified truth.
   \item \textbf{Neo4j.} The graph database was the right independent oracle: one Cypher query per rule expresses the subgraph-matching semantics of the course directly.
-  \item \textbf{Downstream quality.} Bias-corrected confidences match exact link prediction on all four graphs tested. On CoDEx-M they recover the AMR that the paper's estimate loses (0.867 vs.\ 0.827, exact 0.869).
+  \item \textbf{Downstream quality.} Bias-corrected confidences match exact link prediction on all four graphs tested. On CoDEx-M they recover the AMR that the paper's estimate loses (0.863--0.867 vs.\ 0.836, exact 0.872).
 \end{itemize}
 
 \paragraph{Where it did not work well.}
@@ -17,5 +17,5 @@
   \item \textbf{Small graphs hide the problem.} On Nations, UMLS and WN18RR the paper's estimate ranks as well as exact confidence; the bias only hurt prediction on CoDEx-M, so small benchmarks alone would have missed it.
   \item \textbf{Ground truth excludes the largest rules.} Exact ground truth needs the join, so rules above $2\cdot10^7$ paths were excluded. These are the rules where sampling matters most.
   \item \textbf{Neo4j speed.} Cypher was about 15--50$\times$ slower than sparse matrices for exact counts. A few hub rules took about 9\,s.
-  \item \textbf{The course TransE ranks} were weak (AMR 0.10--0.46), so RQ4 says more about that export than about embeddings in general.
+  \item \textbf{The course TransE ranks} were weak (AMR 0.10--0.44), so RQ4 says more about that export than about embeddings in general.
 \end{itemize}

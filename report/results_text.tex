@@ -2,7 +2,7 @@
 \label{sec:neo4j}
 Exact confidence by sparse joins agrees with brute-force enumeration on all 1{,}200 sampled rules we checked on Nations and UMLS (rule lengths 1--3).
 It also agrees with Cypher in Neo4j on all 210 rules we sampled (30 per graph) for all four counts: support, body, and both PCA denominators (Table~\ref{tab:neo4j}).
-The same join takes a median of 3--63\,ms in Cypher against 0.2--3\,ms with sparse matrices, and up to 9.5\,s in Cypher for hub-heavy rules on CoDEx-M and YAGO3-10.
+The same join takes a median of 3--62\,ms in Cypher against 0.2--3\,ms with sparse matrices, and up to 9.5\,s in Cypher for hub-heavy rules on CoDEx-M and YAGO3-10.
 \begin{table}[H]\centering\small
 \input{../code/results/summary_neo4j.tex}
 \caption{Exact confidence in Cypher (Neo4j) vs.\ sparse-matrix joins; median server-side time per rule.}
@@ -57,9 +57,9 @@ On 6--28\% of runs the sequence uses the full budget of 20{,}000 attempts withou
 \subsection{RQ3 and RQ4: link prediction}
 Table~\ref{tab:lp} follows the course protocol~\cite{fce}.
 \begin{itemize}
-  \item \textbf{Sampled vs.\ exact.} On Nations, UMLS and WN18RR every sampled confidence reproduces the exact-confidence MRR to within 0.004. On CoDEx-M, the graph with the largest bias (Figure~\ref{fig:rmse}), the paper's naive estimate degrades link prediction: MRR 0.196 vs.\ 0.207, mean rank 1{,}383 vs.\ 1{,}064, AMR 0.827 vs.\ 0.869. The Horvitz--Thompson and IW confidences recover the exact quality (MRR 0.208 and 0.210, AMR 0.867 and 0.866).
+  \item \textbf{Sampled vs.\ exact.} On Nations, UMLS and WN18RR every sampled confidence reproduces the exact-confidence MRR to within 0.01. On CoDEx-M, the graph with the largest bias (Figure~\ref{fig:rmse}), the paper's naive estimate degrades link prediction: MRR 0.209 vs.\ 0.220, mean rank 1{,}314 vs.\ 1{,}034, AMR 0.836 vs.\ 0.872. The Horvitz--Thompson and IW confidences recover most of the exact quality (MRR 0.215 and 0.220, AMR 0.863 and 0.867).
   \item \textbf{Ranking-aware stopping (C3).} It did not save samples. It used 1.5--1.9$\times$ the attempts of per-rule CS stopping, because the intervals of a relation's top-20 rules rarely separate before they are narrow anyway.
-  \item \textbf{Rules vs.\ TransE.} The rule-based predictions far exceed the course TransE ranks: AMR 0.62--0.95 vs.\ 0.10--0.46, MRR 0.21--0.85 vs.\ 0.01--0.19.
+  \item \textbf{Rules vs.\ TransE.} The rule-based predictions far exceed the course TransE ranks: AMR 0.61--0.95 vs.\ 0.10--0.44, MRR 0.21--0.85 vs.\ 0.015--0.19.
 \end{itemize}
 \begin{table}[H]\centering\small
 \input{../code/results/summary_linkpred.tex}

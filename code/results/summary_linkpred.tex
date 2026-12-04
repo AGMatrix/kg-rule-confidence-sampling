@@ -2,33 +2,33 @@
 \toprule
 Graph & Confidence & MRR & MR & H@10 & AMR & Attempts \\
 \midrule
-codex\_m & exact & 0.207 & 1063.9 & 0.330 & 0.869 & 0 \\
-codex\_m & paper (naive, heuristic stop) & 0.196 & 1382.6 & 0.330 & 0.827 & 6,066,900 \\
-codex\_m & class Hoeffding n & 0.197 & 1369.2 & 0.329 & 0.829 & 11,982,650 \\
-codex\_m & Horvitz--Thompson (heuristic stop) & 0.208 & 1087.9 & 0.328 & 0.867 & 6,066,900 \\
-codex\_m & ours (IW, CS stop) & 0.210 & 1091.1 & 0.335 & 0.866 & 13,272,550 \\
-codex\_m & ours, ranking-aware (C3) & 0.206 & 1103.7 & 0.328 & 0.864 & 24,071,150 \\
-codex\_m & TransE (course export) & 0.051 & 1236.7 & 0.109 & 0.457 &  \\
+codex\_m & exact & 0.220 & 1033.9 & 0.344 & 0.872 & 0 \\
+codex\_m & paper (naive, heuristic stop) & 0.209 & 1313.8 & 0.344 & 0.836 & 6,087,750 \\
+codex\_m & class Hoeffding n & 0.209 & 1288.7 & 0.344 & 0.839 & 11,975,950 \\
+codex\_m & Horvitz--Thompson (heuristic stop) & 0.215 & 1107.8 & 0.341 & 0.863 & 6,087,750 \\
+codex\_m & ours (IW, CS stop) & 0.220 & 1074.8 & 0.343 & 0.867 & 13,267,650 \\
+codex\_m & ours, ranking-aware (C3) & 0.222 & 1075.7 & 0.345 & 0.867 & 24,087,450 \\
+codex\_m & TransE (course export) & 0.049 & 1237.3 & 0.099 & 0.441 &  \\
 nations & exact & 0.824 & 1.8 & 0.993 & 0.837 & 0 \\
-nations & paper (naive, heuristic stop) & 0.824 & 1.8 & 0.993 & 0.837 & 933,800 \\
+nations & paper (naive, heuristic stop) & 0.824 & 1.8 & 0.993 & 0.837 & 934,300 \\
 nations & class Hoeffding n & 0.824 & 1.8 & 0.993 & 0.837 & 20,700,000 \\
-nations & Horvitz--Thompson (heuristic stop) & 0.823 & 1.8 & 0.993 & 0.836 & 933,800 \\
-nations & ours (IW, CS stop) & 0.826 & 1.8 & 0.993 & 0.835 & 2,483,650 \\
-nations & ours, ranking-aware (C3) & 0.827 & 1.8 & 0.990 & 0.840 & 3,804,700 \\
+nations & Horvitz--Thompson (heuristic stop) & 0.823 & 1.8 & 0.993 & 0.837 & 934,300 \\
+nations & ours (IW, CS stop) & 0.826 & 1.8 & 0.993 & 0.838 & 2,481,500 \\
+nations & ours, ranking-aware (C3) & 0.833 & 1.8 & 0.993 & 0.841 & 3,763,050 \\
 nations & TransE (course export) & 0.188 & 7.7 & 0.731 & 0.097 &  \\
 umls & exact & 0.848 & 4.0 & 0.949 & 0.955 & 0 \\
-umls & paper (naive, heuristic stop) & 0.846 & 4.1 & 0.946 & 0.954 & 4,945,950 \\
-umls & class Hoeffding n & 0.848 & 4.0 & 0.949 & 0.955 & 16,876,500 \\
-umls & Horvitz--Thompson (heuristic stop) & 0.848 & 4.0 & 0.948 & 0.954 & 4,945,950 \\
-umls & ours (IW, CS stop) & 0.844 & 4.1 & 0.946 & 0.953 & 7,725,700 \\
-umls & ours, ranking-aware (C3) & 0.849 & 4.0 & 0.946 & 0.954 & 11,996,950 \\
+umls & paper (naive, heuristic stop) & 0.846 & 4.1 & 0.946 & 0.953 & 4,954,850 \\
+umls & class Hoeffding n & 0.846 & 4.0 & 0.949 & 0.954 & 16,875,750 \\
+umls & Horvitz--Thompson (heuristic stop) & 0.849 & 4.0 & 0.948 & 0.954 & 4,954,850 \\
+umls & ours (IW, CS stop) & 0.847 & 4.0 & 0.947 & 0.954 & 7,724,050 \\
+umls & ours, ranking-aware (C3) & 0.847 & 4.0 & 0.949 & 0.955 & 12,017,550 \\
 umls & TransE (course export) & 0.148 & 18.1 & 0.424 & 0.187 &  \\
-wn18rr & exact & 0.448 & 7865.5 & 0.517 & 0.616 & 0 \\
-wn18rr & paper (naive, heuristic stop) & 0.446 & 7873.7 & 0.511 & 0.615 & 2,053,400 \\
-wn18rr & class Hoeffding n & 0.447 & 7863.5 & 0.512 & 0.616 & 2,786,400 \\
-wn18rr & Horvitz--Thompson (heuristic stop) & 0.446 & 7873.7 & 0.516 & 0.615 & 2,053,400 \\
-wn18rr & ours (IW, CS stop) & 0.446 & 7862.5 & 0.515 & 0.616 & 3,093,950 \\
-wn18rr & ours, ranking-aware (C3) & 0.447 & 7867.9 & 0.514 & 0.616 & 5,857,450 \\
-wn18rr & TransE (course export) & 0.014 & 7237.8 & 0.017 & 0.160 &  \\
+wn18rr & exact & 0.448 & 8070.4 & 0.514 & 0.606 & 0 \\
+wn18rr & paper (naive, heuristic stop) & 0.447 & 8069.0 & 0.509 & 0.606 & 2,049,200 \\
+wn18rr & class Hoeffding n & 0.447 & 8070.0 & 0.510 & 0.606 & 2,782,300 \\
+wn18rr & Horvitz--Thompson (heuristic stop) & 0.447 & 8068.8 & 0.512 & 0.606 & 2,049,200 \\
+wn18rr & ours (IW, CS stop) & 0.446 & 8073.3 & 0.513 & 0.606 & 3,100,100 \\
+wn18rr & ours, ranking-aware (C3) & 0.448 & 8072.8 & 0.513 & 0.606 & 5,857,600 \\
+wn18rr & TransE (course export) & 0.015 & 7116.0 & 0.018 & 0.174 &  \\
 \bottomrule
 \end{tabular}

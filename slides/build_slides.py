@@ -417,7 +417,7 @@ style_chart(ch, [BLUE, ORANGE, AQUA], fmt="0.00", size=13)
 ch.plots[0].gap_width = 60
 stat(s, 9.3, 1.9, 3.6, "+0.001 to +0.025", "bias of the paper's estimate left after 10,000 walks on the large graphs", color=BLUE, big_size=24)
 stat(s, 9.3, 3.5, 3.5, "± 0.0004", "bias of Horvitz–Thompson at the same budget", color=ORANGE, big_size=24)
-text(s, 9.3, 5.1, 3.5, 1.6, "Nations and UMLS: no difference, since small bodies get fully enumerated and the naive share becomes exact.",
+text(s, 9.3, 5.1, 3.5, 1.6, "Nations and UMLS: tiny error for all three estimators, since small bodies are almost fully enumerated.",
      size=14, color=INK2)
 footer(s, 7, "Vedant")
 notes(s, "VEDANT (1.5 min). On the five larger graphs the paper's naive estimate plateaus: bias stays positive after "
@@ -533,17 +533,17 @@ table(s, 0.6, 1.85, 8.6, 0.5 + 0.48 * len(rows),
       col_w=[1.4, 0.95, 0.95, 0.95, 1.1, 1.0, 1.1, 1.15], size=13)
 text(s, 0.6, 2.5 + 0.48 * len(rows), 8.6, 0.5, "MRR unless marked; AMR = adjusted mean rank (1 = perfect, 0 = random).",
      size=12, color=MUTED)
-stat(s, 9.6, 1.9, 3.2, "0.827 → 0.867", "CoDEx-M AMR: paper estimate vs Horvitz–Thompson (exact 0.869)", color=AQUA, big_size=30)
+stat(s, 9.6, 1.9, 3.2, "0.836 → 0.863", "CoDEx-M AMR: paper estimate vs Horvitz–Thompson (exact 0.872)", color=AQUA, big_size=30)
 bullets(s, 9.6, 3.55, 3.3, 3.2, [
     [("C3 did not pay off: ", {"bold": True}), ("ranking-aware stopping used 1.5–1.9× more attempts", {})],
-    [("Rules beat the course TransE ", {"bold": True}), ("export by a wide margin (AMR 0.62–0.95 vs 0.10–0.46)", {})],
+    [("Rules beat the course TransE ", {"bold": True}), ("export by a wide margin (AMR 0.61–0.95 vs 0.10–0.44)", {})],
 ], size=14)
 footer(s, 12, "Samuel")
 notes(s, "SAMUEL (1.5 min). Following the class evaluation protocol: tail queries scored with ConfS, head queries "
          "with ConfO, max aggregation, filtered realistic ranks, MR/MRR/H@k/AMR. All sampled confidences give the "
-         "same MRR as exact within 0.004 on Nations, UMLS and WN18RR. On CoDEx-M, where the bias is largest, the "
-         "paper's estimate drops MRR from 0.207 to 0.196 and AMR from 0.869 to 0.827; HT and our estimator recover "
-         "the exact values. Ranking-aware stopping (C3) did not save "
+         "same MRR as exact within 0.01 on Nations, UMLS and WN18RR. On CoDEx-M, where the bias is largest, the "
+         "paper's estimate drops MRR from 0.220 to 0.209 and AMR from 0.872 to 0.836; HT and our estimator recover "
+         "most of the exact quality. Ranking-aware stopping (C3) did not save "
          "attempts: the top-20 rules of a relation rarely separate before their intervals are narrow anyway. "
          "The course TransE ranks are much weaker on these splits.")
 
@@ -554,7 +554,7 @@ good = ["Horvitz–Thompson: unbiased, 2–22× lower RMSE, no extra walks",
         "Anytime-valid sequence: 98.2–100% coverage on all 7 graphs",
         "Edge-start walks: 30–63% fewer attempts",
         "Exact truth verified twice: brute force (1,200) and Neo4j (210)",
-        "Corrected confidence recovers exact link prediction (CoDEx-M AMR 0.867 vs 0.827)"]
+        "Corrected confidence recovers exact link prediction (CoDEx-M AMR 0.863 vs 0.836)"]
 bad = ["C3 ranking-aware stopping: 1.5–1.9× more attempts",
        "Degree-based weight bound is loose: 6–28% of runs hit the budget",
        "Class Hoeffding n: misses in 12–22%; never fires below 738 pairs",
